@@ -172,7 +172,6 @@
     </a>
   </div>
   <div class="player-actions">
-    <button class="btn grow" id="btnNativePlayer" type="button">Reprodução nativa</button>
     <button class="btn grow" id="btnAltPlayer" type="button">Player alternativo</button>
     <button class="btn grow" id="btnOfficialPlayer" type="button">Player oficial</button>
   </div>
@@ -322,7 +321,7 @@
   var playerReady = false;
   var keepAliveCtx = null, keepAliveSrc = null;
   var isPlaying = false;
-  var playerMode = "native";
+  var playerMode = "alt";
   var altIndex = 0;
 
   function $(id){ return document.getElementById(id); }
@@ -667,7 +666,7 @@
     this.lastChild.textContent = big ? " Tela normal " : " Tela grande ";
     if(big){ $("playerShell").scrollIntoView({behavior:"smooth", block:"start"}); }
   });
-  $("btnNativePlayer").addEventListener("click", function(){
+  if($("btnNativePlayer")) $("btnNativePlayer").addEventListener("click", function(){
     playerMode = "native";
     if(current) playVideo(current.id, current.title, current.channel);
     else $("playerModeStatus").textContent = "Reprodução nativa ativada para o próximo vídeo.";
