@@ -172,6 +172,7 @@
     </a>
   </div>
   <div class="player-actions">
+    <button class="btn grow" id="btnNativePlayer" type="button">Reprodução nativa</button>
     <button class="btn grow" id="btnAltPlayer" type="button">Player alternativo</button>
     <button class="btn grow" id="btnOfficialPlayer" type="button">Player oficial</button>
   </div>
@@ -321,7 +322,7 @@
   var playerReady = false;
   var keepAliveCtx = null, keepAliveSrc = null;
   var isPlaying = false;
-  var playerMode = "alt";
+  var playerMode = "native";
   var altIndex = 0;
 
   function $(id){ return document.getElementById(id); }
@@ -348,6 +349,21 @@
     current = {id:id, title:title||"Vídeo", channel:channel||""};
     var box = $("playerBox");
     box.innerHTML = "";
+    if(playerMode === "native"){
+      var vid = document.createElement("video");
+      vid.id = "nativeVideo"; vid.controls = true; vid.autoplay = true; vid.playsInline = true;
+      vid.style.cssText = "position:absolute;inset:0;width:100%;height:100%;background:#000";
+      box.appendChild(vid);
+      $("playerModeStatus").textContent = "Reprodução nativa em teste: buscando transmissão direta, sem player do YouTube…";
+      loadNativeStream(id, vid);
+      var nt0 = $("nowTitle"), nc0 = $("nowChannel");
+      nt0.textContent = current.title; nt0.style.display = "block";
+      nc0.textContent = current.channel || ""; nc0.style.display = current.channel ? "block" : "none";
+      $("btnOpenYt").href = "https://www.youtube.com/watch?v=" + id;
+      addRecent(current); updateMediaSession();
+      window.scrollTo({top:0, behavior:"smooth"});
+      return;
+    }
     var ifr = document.createElement("iframe");
     ifr.id = "ytFrame";
     if(playerMode === "alt"){
@@ -373,6 +389,38 @@
     addRecent(current);
     updateMediaSession();
     window.scrollTo({top:0, behavior:"smooth"});
+  }
+  function loadNativeStream(id, vid){
+    var idx = 0;
+    function fail(){
+      if(current && current.id === id){
+        $("playerModeStatus").textContent = "Reprodução nativa não carregou neste vídeo/servidor. Use Player alternativo ou Player oficial.";
+      }
+    }
+    function next(){
+      if(idx >= SEARCH_INSTANCES.length){ fail(); return; }
+      var base = SEARCH_INSTANCES[idx++];
+      fetchWithTimeout(base + "/api/v1/videos/" + id, 9000)
+        .then(function(r){ if(!r.ok) throw new Error("bad"); return r.json(); })
+        .then(function(d){
+          var streams = (d && d.formatStreams) || [];
+          var chosen = null;
+          for(var i=0;i<streams.length;i++){
+            if(streams[i].url && /mp4/i.test(streams[i].container || streams[i].type || "")){ chosen = streams[i]; break; }
+          }
+          if(!chosen && streams.length) chosen = streams[0];
+          if(!chosen || !chosen.url) throw new Error("sem transmissão");
+          vid.src = chosen.url;
+          vid.play().catch(function(){});
+          vid.addEventListener("playing", function(){
+            isPlaying = true; playerReady = true; updatePlaybackState();
+            $("playerModeStatus").textContent = "Reprodução nativa tocando, sem player do YouTube.";
+          }, {once:true});
+          vid.addEventListener("error", function(){ next(); }, {once:true});
+        })
+        .catch(next);
+    }
+    next();
   }
   function sendCmd(func){
     var ifr = $("ytFrame");
@@ -618,6 +666,11 @@
     this.lastChild.textContent = big ? " Tela normal " : " Tela grande ";
     if(big){ $("playerShell").scrollIntoView({behavior:"smooth", block:"start"}); }
   });
+  $("btnNativePlayer").addEventListener("click", function(){
+    playerMode = "native";
+    if(current) playVideo(current.id, current.title, current.channel);
+    else $("playerModeStatus").textContent = "Reprodução nativa ativada para o próximo vídeo.";
+  });
   $("btnAltPlayer").addEventListener("click", function(){
     if(playerMode === "alt") altIndex++;
     playerMode = "alt";
@@ -638,7 +691,7 @@
     if(document.visibilityState === "visible" && current){
       $("continueBar").classList.add("show");
     }
-    if(document.visibilityState === "hidden" && bgEnabled && current && playerMode !== "official"){
+    if(document.visibilityState === "hidden" && bgEnabled && current && playerMode === "alt"){
       playerMode = "official";
       playVideo(current.id, current.title, current.channel);
     }
@@ -655,7 +708,7 @@
     bgEnabled = this.checked;
     if(bgEnabled){
       startKeepAlive();
-      if(playerMode !== "official"){
+      if(playerMode === "alt"){
         playerMode = "official";
         if(current) playVideo(current.id, current.title, current.channel);
       }
