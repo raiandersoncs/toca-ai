@@ -412,6 +412,7 @@
           if(!chosen || !chosen.url) throw new Error("sem transmissão");
           vid.src = chosen.url;
           vid.play().catch(function(){});
+          vid.addEventListener("pause", function(){ isPlaying = false; updatePlaybackState(); });
           vid.addEventListener("playing", function(){
             isPlaying = true; playerReady = true; updatePlaybackState();
             $("playerModeStatus").textContent = "Reprodução nativa tocando, sem player do YouTube.";
@@ -452,8 +453,8 @@
           {src: thumb(current.id), sizes:"480x360", type:"image/jpeg"}
         ]
       });
-      navigator.mediaSession.setActionHandler("play", function(){ sendCmd("playVideo"); isPlaying = true; updatePlaybackState(); });
-      navigator.mediaSession.setActionHandler("pause", function(){ sendCmd("pauseVideo"); isPlaying = false; updatePlaybackState(); });
+      navigator.mediaSession.setActionHandler("play", function(){ var nv=$("nativeVideo"); if(nv){ nv.play().catch(function(){}); } else sendCmd("playVideo"); isPlaying = true; updatePlaybackState(); });
+      navigator.mediaSession.setActionHandler("pause", function(){ var nv=$("nativeVideo"); if(nv){ nv.pause(); } else sendCmd("pauseVideo"); isPlaying = false; updatePlaybackState(); });
       navigator.mediaSession.setActionHandler("previoustrack", function(){ stepRecent(-1); });
       navigator.mediaSession.setActionHandler("nexttrack", function(){ stepRecent(1); });
       navigator.mediaSession.setActionHandler("seekbackward", function(){ sendCmd("playVideo"); });
@@ -690,6 +691,12 @@
   document.addEventListener("visibilitychange", function(){
     if(document.visibilityState === "visible" && current){
       $("continueBar").classList.add("show");
+    }
+    if(document.visibilityState === "hidden" && bgEnabled && current && playerMode === "native"){
+      var nv = $("nativeVideo");
+      if(nv && document.pictureInPictureEnabled && !document.pictureInPictureElement){
+        nv.requestPictureInPicture().catch(function(){});
+      }
     }
     if(document.visibilityState === "hidden" && bgEnabled && current && playerMode === "alt"){
       playerMode = "official";
