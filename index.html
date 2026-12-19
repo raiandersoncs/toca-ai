@@ -137,9 +137,6 @@
   footer{margin-top:30px;text-align:center;color:var(--faint);font-size:12.5px;line-height:1.6}
   .continue-bar{display:none;margin-top:10px}
   .continue-bar.show{display:block}
-  .queue-add{margin-top:8px}
-  .sleep-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-  .sleep-row select{flex:1;min-width:150px;background:var(--card2);border:1px solid var(--border);border-radius:12px;color:var(--text);padding:11px 13px;font-size:15px;min-height:44px}
   @media (min-width:560px){ .vcard img{width:150px;height:84px} }
 </style>
 </head>
@@ -149,7 +146,7 @@
   <header class="top">
     <div class="play-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
     <h1>Toca Aí</h1>
-    <p>Assista a vídeos com menos interrupções.<br>Modo privacidade ativado: player youtube-nocookie, sem enviar a página de origem.<br>Cole um link, busque por palavras ou escolha um tema.</p>
+    <p>Assista a vídeos com menos interrupções.<br>Cole um link, busque por palavras ou escolha um tema.</p>
   </header>
 
   <!-- PLAYER -->
@@ -180,36 +177,6 @@
       Continuar tocando
     </button>
   </div>
-
-  <section aria-labelledby="hResume" id="resumeSection" style="display:none">
-    <div class="panel">
-      <h2 id="hResume">Retomar de onde parou</h2>
-      <p class="sub" id="resumeText"></p>
-      <button class="btn primary grow" id="btnResume" type="button" style="width:100%">Retomar vídeo</button>
-    </div>
-  </section>
-
-  <section aria-labelledby="hSleep">
-    <div class="panel">
-      <h2 id="hSleep">Timer de dormir</h2>
-      <p class="sub">O volume diminui aos poucos nos últimos 30 segundos e o vídeo pausa no fim.</p>
-      <div class="sleep-row">
-        <select id="sleepSelect" aria-label="Tempo do timer de dormir">
-          <option value="0">Desligado</option><option value="5">5 minutos</option><option value="10">10 minutos</option>
-          <option value="15">15 minutos</option><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">60 minutos</option>
-        </select>
-        <button class="btn primary" id="btnSleep" type="button">Ativar</button>
-      </div>
-      <div class="status-line" id="sleepStatus" role="status"></div>
-    </div>
-  </section>
-
-  <section aria-labelledby="hQueue">
-    <div class="row-head"><h2 id="hQueue">Tocar a seguir</h2><button class="small-btn" id="btnClearQueue" type="button">Limpar</button></div>
-    <p class="sub" style="margin-top:6px">Use “+ Fila” em qualquer vídeo. Quando o atual terminar, o próximo começa.</p>
-    <div class="cards" id="queueList"></div>
-    <div class="empty-note" id="queueEmpty">A fila está vazia.</div>
-  </section>
 
   <!-- COLAR LINK -->
   <section aria-labelledby="hPaste">
@@ -257,7 +224,7 @@
   <!-- RECENTES -->
   <section aria-labelledby="hRecent">
     <h2 id="hRecent">Recentes</h2>
-    <p class="sub">Histórico recente salvo neste aparelho, do mais novo para o mais antigo.</p>
+    <p class="sub">O que você tocou nesta sessão, do mais novo para o mais antigo.</p>
     <div class="cards" id="recentList"></div>
     <div class="empty-note" id="recentEmpty">Nada por aqui ainda. Quando você tocar um vídeo, ele aparece nesta lista.</div>
   </section>
@@ -349,13 +316,6 @@
   var playerReady = false;
   var keepAliveCtx = null, keepAliveSrc = null;
   var isPlaying = false;
-  var queue = [];
-  var resumeData = null;
-  var currentTime = 0;
-  var sleepTimer = null, sleepEndsAt = 0;
-  try{ recents = JSON.parse(localStorage.getItem("tocaai-recents") || "[]") || []; }catch(_){ recents = []; }
-  try{ queue = JSON.parse(localStorage.getItem("tocaai-queue") || "[]") || []; }catch(_){ queue = []; }
-  try{ resumeData = JSON.parse(localStorage.getItem("tocaai-resume") || "null"); }catch(_){ resumeData = null; }
 
   function $(id){ return document.getElementById(id); }
   function thumb(id){ return "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg"; }
@@ -377,18 +337,18 @@
   }
 
   /* ---------- Player ---------- */
-  function playVideo(id, title, channel, startAt){
+  function playVideo(id, title, channel){
     current = {id:id, title:title||"Vídeo", channel:channel||""};
     var box = $("playerBox");
     box.innerHTML = "";
     var ifr = document.createElement("iframe");
     ifr.id = "ytFrame";
     ifr.src = "https://www.youtube-nocookie.com/embed/" + id +
-      "?autoplay=1&rel=0&playsinline=1&enablejsapi=1&modestbranding=1" + (startAt && startAt > 3 ? "&start=" + Math.floor(startAt) : "") + "&origin=" + encodeURIComponent(location.origin || "https://localhost");
+      "?autoplay=1&rel=0&playsinline=1&enablejsapi=1&modestbranding=1&origin=" + encodeURIComponent(location.origin || "https://localhost");
     ifr.title = current.title;
     ifr.allow = "accelerometer; autoplay; encrypted-media; picture-in-picture";
     ifr.setAttribute("allowfullscreen","");
-    ifr.referrerPolicy = "no-referrer";
+    ifr.referrerPolicy = "strict-origin-when-cross-origin";
     box.appendChild(ifr);
     playerReady = false;
     ifr.addEventListener("load", function(){ playerReady = true; isPlaying = true; updateMediaSession(); });
@@ -396,44 +356,15 @@
     nt.textContent = current.title; nt.style.display = "block";
     nc.textContent = current.channel || ""; nc.style.display = current.channel ? "block" : "none";
     $("btnOpenYt").href = "https://www.youtube.com/watch?v=" + id;
-    currentTime = startAt || 0;
     addRecent(current);
-    saveResume();
     updateMediaSession();
     window.scrollTo({top:0, behavior:"smooth"});
   }
-  function sendCmd(func, args){
+  function sendCmd(func){
     var ifr = $("ytFrame");
     if(ifr && ifr.contentWindow){
-      ifr.contentWindow.postMessage(JSON.stringify({event:"command", func:func, args:args || []}), "*");
+      ifr.contentWindow.postMessage(JSON.stringify({event:"command", func:func, args:[]}), "*");
     }
-  }
-  function saveResume(){
-    if(!current) return;
-    resumeData = {id:current.id, title:current.title, channel:current.channel, time:currentTime, at:Date.now()};
-    try{ localStorage.setItem("tocaai-resume", JSON.stringify(resumeData)); }catch(_){}
-  }
-  function renderResume(){
-    if(resumeData && resumeData.id && resumeData.time > 3){
-      $("resumeSection").style.display = "block";
-      $("resumeText").textContent = resumeData.title + " — parado em " + fmtDur(resumeData.time) + ".";
-    }
-  }
-  function saveQueue(){ try{ localStorage.setItem("tocaai-queue", JSON.stringify(queue)); }catch(_){} }
-  function renderQueue(){
-    var list = $("queueList"); list.innerHTML = "";
-    $("queueEmpty").style.display = queue.length ? "none" : "block";
-    queue.forEach(function(v, idx){
-      var card = makeCard(v, v.dur);
-      card.addEventListener("click", function(){ queue.splice(idx,1); saveQueue(); renderQueue(); }, true);
-      list.appendChild(card);
-    });
-  }
-  function playNextInQueue(){
-    if(!queue.length) return false;
-    var v = queue.shift(); saveQueue(); renderQueue();
-    playVideo(v.id, v.title, v.channel);
-    return true;
   }
   window.addEventListener("message", function(e){
     try{
@@ -441,14 +372,9 @@
       if(d && d.event === "onStateChange"){
         if(d.info === 1) isPlaying = true;
         if(d.info === 2 || d.info === 0) isPlaying = false;
-        if(d.info === 0) playNextInQueue();
         updatePlaybackState();
       }
       if(d && d.event === "onReady"){ playerReady = true; }
-      if(d && d.event === "infoDelivery" && d.info && typeof d.info.currentTime === "number"){
-        currentTime = d.info.currentTime;
-        if(Math.floor(currentTime) % 5 === 0) saveResume();
-      }
     }catch(_){}
   });
 
@@ -518,8 +444,7 @@
     var out = [];
     for(var i=0;i<recents.length;i++){ if(recents[i].id !== v.id) out.push(recents[i]); }
     out.unshift({id:v.id, title:v.title, channel:v.channel});
-    recents = out.slice(0, 20);
-    try{ localStorage.setItem("tocaai-recents", JSON.stringify(recents)); }catch(_){}
+    recents = out.slice(0, 12);
     renderRecents();
   }
   function renderRecents(){
@@ -538,14 +463,6 @@
     var c = document.createElement("div"); c.className = "c"; c.textContent = v.channel || "";
     meta.appendChild(t); meta.appendChild(c);
     if(durText){ var d = document.createElement("span"); d.className = "d"; d.textContent = durText; meta.appendChild(d); }
-    var qb = document.createElement("button");
-    qb.type = "button"; qb.className = "small-btn queue-add"; qb.textContent = "+ Fila";
-    qb.addEventListener("click", function(ev){
-      ev.preventDefault(); ev.stopPropagation();
-      queue.push({id:v.id, title:v.title, channel:v.channel, dur:durText || ""});
-      saveQueue(); renderQueue();
-    });
-    meta.appendChild(document.createElement("br")); meta.appendChild(qb);
     b.appendChild(img); b.appendChild(meta);
     b.addEventListener("click", function(){ playVideo(v.id, v.title, v.channel); });
     return b;
@@ -768,36 +685,6 @@
     ));
     box.classList.add("show");
   });
-
-  renderRecents();
-  renderQueue();
-  renderResume();
-  $("btnResume").addEventListener("click", function(){
-    if(resumeData) playVideo(resumeData.id, resumeData.title, resumeData.channel, resumeData.time);
-  });
-  $("btnClearQueue").addEventListener("click", function(){ queue = []; saveQueue(); renderQueue(); });
-  $("btnSleep").addEventListener("click", function(){
-    var mins = parseInt($("sleepSelect").value, 10) || 0;
-    if(sleepTimer) clearInterval(sleepTimer);
-    sleepTimer = null;
-    if(!mins){ $("sleepStatus").textContent = "Timer de dormir desligado."; sendCmd("setVolume", [100]); return; }
-    sleepEndsAt = Date.now() + mins * 60000;
-    $("sleepStatus").textContent = "Timer ativado por " + mins + " minutos.";
-    sleepTimer = setInterval(function(){
-      var left = Math.ceil((sleepEndsAt - Date.now()) / 1000);
-      if(left <= 0){
-        clearInterval(sleepTimer); sleepTimer = null;
-        sendCmd("pauseVideo"); isPlaying = false; updatePlaybackState();
-        $("sleepStatus").textContent = "Timer de dormir terminou. Vídeo pausado.";
-        setTimeout(function(){ sendCmd("setVolume", [100]); }, 1000);
-        return;
-      }
-      if(left <= 30) sendCmd("setVolume", [Math.max(0, Math.round(left / 30 * 100))]);
-      $("sleepStatus").textContent = "Pausa automática em " + fmtDur(left) + ".";
-    }, 1000);
-  });
-  window.addEventListener("beforeunload", saveResume);
-  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "hidden") saveResume(); });
 })();
 </script>
 </body>
