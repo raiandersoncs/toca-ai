@@ -149,7 +149,7 @@
   <header class="top">
     <div class="play-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
     <h1>Toca Aí</h1>
-    <p>Assista a vídeos com menos interrupções.<br>Cole um link, busque por palavras ou escolha um tema.</p>
+    <p>Assista a vídeos com menos interrupções.<br>Modo privacidade ativado: player youtube-nocookie, sem enviar a página de origem.<br>Cole um link, busque por palavras ou escolha um tema.</p>
   </header>
 
   <!-- PLAYER -->
@@ -388,7 +388,7 @@
     ifr.title = current.title;
     ifr.allow = "accelerometer; autoplay; encrypted-media; picture-in-picture";
     ifr.setAttribute("allowfullscreen","");
-    ifr.referrerPolicy = "strict-origin-when-cross-origin";
+    ifr.referrerPolicy = "no-referrer";
     box.appendChild(ifr);
     playerReady = false;
     ifr.addEventListener("load", function(){ playerReady = true; isPlaying = true; updateMediaSession(); });
