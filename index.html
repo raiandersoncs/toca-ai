@@ -353,7 +353,7 @@
     if(playerMode === "alt"){
       var base = SEARCH_INSTANCES[altIndex % SEARCH_INSTANCES.length];
       ifr.src = base + "/embed/" + id + "?autoplay=1";
-      $("playerModeStatus").textContent = "Player alternativo em teste: " + base.replace("https://","") + ". Se não carregar, toque de novo em Player alternativo para trocar de servidor ou use Player oficial.";
+      $("playerModeStatus").textContent = "Player alternativo em teste (primeiro plano): " + base.replace("https://","") + ". Se não carregar, toque de novo em Player alternativo para trocar de servidor ou use Player oficial.";
     } else {
       ifr.src = "https://www.youtube-nocookie.com/embed/" + id +
         "?autoplay=1&rel=0&playsinline=1&enablejsapi=1&modestbranding=1&origin=" + encodeURIComponent(location.origin || "https://localhost");
@@ -638,6 +638,10 @@
     if(document.visibilityState === "visible" && current){
       $("continueBar").classList.add("show");
     }
+    if(document.visibilityState === "hidden" && bgEnabled && current && playerMode !== "official"){
+      playerMode = "official";
+      playVideo(current.id, current.title, current.channel);
+    }
   });
 
   /* ---------- Background panel ---------- */
@@ -651,6 +655,10 @@
     bgEnabled = this.checked;
     if(bgEnabled){
       startKeepAlive();
+      if(playerMode !== "official"){
+        playerMode = "official";
+        if(current) playVideo(current.id, current.title, current.channel);
+      }
       updateMediaSession();
     } else {
       stopKeepAlive();
